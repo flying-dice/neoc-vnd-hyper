@@ -5,6 +5,7 @@
 
 use std::future::Future;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use mlua::Lua;
@@ -134,6 +135,42 @@ async fn http_server(
         .await
     };
     (port, log)
+}
+
+#[tokio::test]
+async fn completed_requests_reuse_a_connection_without_saving_credentials() {
+    let accepted = Arc::new(AtomicUsize::new(0));
+    let port = listen(move |mut stream| {
+        let number = accepted.fetch_add(1, Ordering::Relaxed) + 1;
+        async move {
+            while let Some(request) = read_request(&mut stream).await {
+                let cookies = request.header("cookie");
+                let body = format!("{number}:{}", cookies.join(";"));
+                let reply = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nSet-Cookie: previous=discard\r\n\r\n{body}",
+                    body.len()
+                );
+                if stream.write_all(reply.as_bytes()).await.is_err() {
+                    break;
+                }
+            }
+        }
+    })
+    .await;
+    let lua = engine().await;
+    let out = run(
+        &lua,
+        &format!(
+            r#"local url = "http://127.0.0.1:{port}/"
+               local first = assert(hyper.post(url, "data"))
+               local second = assert(hyper.get(url))
+               local private = assert(hyper.get(url, {{ headers = {{ Cookie = "key=example" }} }}))
+               local last = assert(hyper.get(url))
+               return first.body .. "," .. second.body .. "," .. private.body .. "," .. last.body"#
+        ),
+    )
+    .await;
+    assert_eq!(out, "1:,1:,2:key=example,1:");
 }
 
 /// A TLS server, whose self-signed certificate names `names`, answering each request with `reply(request)`.

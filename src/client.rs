@@ -22,7 +22,7 @@ use std::sync::Arc;
 use bytes::Bytes;
 use mlua::Lua;
 use mlua_ir::{LuaError, Options, Shape};
-use neoc_net::{ClientOptions, NetError, Prepared, RequestBody, Spawner};
+use neoc_net::{ClientOptions, HttpPool, NetError, Prepared, RequestBody, Spawner};
 use serde::{Deserialize, Serialize};
 
 use neoc_vm_core::lifecycle::Life;
@@ -217,6 +217,9 @@ pub(crate) fn spawner(lua: &Lua) -> Spawner {
     Arc::new(move |future| life.spawn(future).abort_handle())
 }
 
+/// Idle connections owned by one VM and used only by this client.
+struct ClientPool(HttpPool);
+
 /// Send `method url` with `body` as `opts` says, and read the response. The connections it opens belong to the
 /// engine's [`Life`]: a shut-down engine closes them.
 pub(super) async fn send(
@@ -226,7 +229,26 @@ pub(super) async fn send(
     body: Option<Vec<u8>>,
     opts: RequestOptions,
 ) -> Result<Response, HyperError> {
+    let max_body = opts.max_body;
+    // Keep requests with their own credentials, host identity, trust roots, or connection directives isolated.
+    let isolated = opts.ca_pem.is_some()
+        || opts.headers.keys().any(|name| {
+            ["authorization", "proxy-authorization", "cookie", "host", "connection", "upgrade"]
+                .iter()
+                .any(|header| name.eq_ignore_ascii_case(header))
+        });
     let body = body.map_or(RequestBody::Empty, |body| RequestBody::Full(Bytes::from(body)));
     let prepared = Prepared::new(method, url, body, &opts.into())?;
-    Ok(neoc_net::fetch(prepared, &spawner(lua)).await?)
+    let spawn = spawner(lua);
+    if isolated {
+        return Ok(neoc_net::fetch(prepared, &spawn).await?);
+    }
+    let pool = lua.app_data_ref::<ClientPool>().map(|pool| pool.0.clone()).unwrap_or_else(|| {
+        let pool = HttpPool::default();
+        lua.set_app_data(ClientPool(pool.clone()));
+        pool
+    });
+    let neoc_net::Response { status, headers, url, body, .. } = pool.send(prepared, &spawn).await?;
+    let body = body.read_all(max_body).await?;
+    Ok(Response { status, headers, url, body })
 }
