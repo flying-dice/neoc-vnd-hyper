@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use bytes::Bytes;
-use mlua::Lua;
+use mlua::{AnyUserData, Lua, UserData};
 use mlua_ir::{LuaError, Options, Shape};
 use neoc_net::{ClientOptions, HttpPool, NetError, Prepared, RequestBody, Spawner};
 use serde::{Deserialize, Serialize};
@@ -220,6 +220,26 @@ pub(crate) fn spawner(lua: &Lua) -> Spawner {
 /// Idle connections owned by one VM and used only by this client.
 struct ClientPool(HttpPool);
 
+impl UserData for ClientPool {}
+
+impl ClientPool {
+    const REGISTRY_KEY: &str = "neoc.vnd:hyper.client_pool";
+
+    fn of(lua: &Lua) -> mlua::Result<HttpPool> {
+        // Keep the VM locked from lookup through insertion so concurrent first calls share one pool.
+        // The registry can be updated while another task holds an app-data borrow.
+        lua.scope(|_| {
+            if let Some(value) = lua.named_registry_value::<Option<AnyUserData>>(Self::REGISTRY_KEY)? {
+                return Ok(value.borrow::<Self>()?.0.clone());
+            }
+            let pool = HttpPool::default();
+            let value = lua.create_userdata(Self(pool.clone()))?;
+            lua.set_named_registry_value(Self::REGISTRY_KEY, value)?;
+            Ok(pool)
+        })
+    }
+}
+
 /// Send `method url` with `body` as `opts` says, and read the response. The connections it opens belong to the
 /// engine's [`Life`]: a shut-down engine closes them.
 pub(super) async fn send(
@@ -243,11 +263,7 @@ pub(super) async fn send(
     if isolated {
         return Ok(neoc_net::fetch(prepared, &spawn).await?);
     }
-    let pool = lua.app_data_ref::<ClientPool>().map(|pool| pool.0.clone()).unwrap_or_else(|| {
-        let pool = HttpPool::default();
-        lua.set_app_data(ClientPool(pool.clone()));
-        pool
-    });
+    let pool = ClientPool::of(lua).map_err(|error| HyperError::Other { reason: error.to_string() })?;
     let neoc_net::Response { status, headers, url, body, .. } = pool.send(prepared, &spawn).await?;
     let body = body.read_all(max_body).await?;
     Ok(Response { status, headers, url, body })

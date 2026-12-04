@@ -158,6 +158,9 @@ async fn completed_requests_reuse_a_connection_without_saving_credentials() {
     })
     .await;
     let lua = engine().await;
+    struct HeldAppData;
+    lua.set_app_data(HeldAppData);
+    let held = lua.app_data_ref::<HeldAppData>().expect("another caller holds an app-data borrow");
     let out = run(
         &lua,
         &format!(
@@ -171,6 +174,11 @@ async fn completed_requests_reuse_a_connection_without_saving_credentials() {
     )
     .await;
     assert_eq!(out, "1:,1:,2:key=example,1:");
+    drop(held);
+
+    let other_vm = engine().await;
+    let out = run(&other_vm, &format!(r#"return assert(hyper.get("http://127.0.0.1:{port}/")).body"#)).await;
+    assert_eq!(out, "3:", "a different VM cannot reuse an idle connection from the first VM");
 }
 
 /// A TLS server, whose self-signed certificate names `names`, answering each request with `reply(request)`.
