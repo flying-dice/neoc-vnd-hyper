@@ -1,0 +1,54 @@
+[package]
+name = "neoc-hyper"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+description = "hyper: an HTTP client as a native neoc module, over neoc-net (the vnd:hyper client)"
+publish = false
+
+[lib]
+# The library, its luaopen_hyper entry and require("@hyper") share this name. (A dependency of neoc-net is the
+# `hyper` crate; this crate never names it, so the two never meet.)
+name = "hyper"
+crate-type = ["cdylib", "rlib"]   # rlib: the unit tests link it
+
+[features]
+# On for the shipped library, which takes Luau from the neoc that loads it. Off for the unit tests, which embed Luau
+# (the module kit runs them with --no-default-features).
+default = ["module"]
+module = ["neoc-module/module"]
+
+[dependencies]
+# One pin for NeoC: neoc-module brings mlua and mlua-ir at NeoC's versions. neoc-net is NeoC's own HTTP client
+# (the one under `@neoc/http`), at the same tag: the request, its redirects, TLS, limits and error kinds are its.
+neoc-module = { git = "https://github.com/flying-dice/neoc", tag = "v0.3.0" }
+neoc-net = { git = "https://github.com/flying-dice/neoc", tag = "v0.3.0" }
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+bytes = "1"
+# The module runs requests on a runtime of its own: a native module has no mlua `async` (module mode refuses it) and
+# links its own tokio, so neoc's is not there to use.
+tokio = { version = "1", features = ["rt-multi-thread", "time", "net", "io-util", "sync"] }
+
+[dev-dependencies]
+# The shared spec (World, steps, standard features) at the same NeoC version; it also turns on neoc_module::testing.
+neoc-module-spec = { git = "https://github.com/flying-dice/neoc", tag = "v0.3.0" }
+cucumber = "0.23"
+rcgen = "0.14"
+parking_lot = "0.13"
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "net", "io-util", "sync"] }
+
+# The executable spec: features/*.feature against the built library, run by the neoc module kit.
+[[test]]
+name = "spec"
+harness = false
+
+# The shipped library is built for speed: one codegen unit and thin LTO.
+[profile.release]
+codegen-units = 1
+lto = "thin"
+
+# A crate of its own, never a member of an enclosing workspace.
+[workspace]

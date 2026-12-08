@@ -1,0 +1,7 @@
+[module]
+name = "hyper"
+path = ".."
+
+[bench]
+max_ratio = 1.5
+warn_ratio = 1.1
