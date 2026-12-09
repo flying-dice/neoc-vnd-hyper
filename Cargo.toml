@@ -2,7 +2,7 @@
 name = "neoc-hyper"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.100"
 license = "MIT OR Apache-2.0"
 description = "hyper: an HTTP client as a native neoc module, over neoc-net (the vnd:hyper client)"
 publish = false
@@ -35,6 +35,8 @@ tokio = { version = "1", features = ["rt-multi-thread", "time", "net", "io-util"
 # The shared spec (World, steps, standard features) at the same NeoC version; it also turns on neoc_module::testing.
 neoc-module-spec = { git = "https://github.com/flying-dice/neoc", tag = "v0.3.0" }
 cucumber = "0.23"
+gungraun = "=0.20.1"
+serde_json = "1"
 rcgen = "0.14"
 parking_lot = "0.13"
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
@@ -43,6 +45,11 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "net",
 # The executable spec: features/*.feature against the built library, run by the neoc module kit.
 [[test]]
 name = "spec"
+harness = false
+
+# Unit benches: instruction counts of the module's calls, run by the neoc module kit (gungraun).
+[[bench]]
+name = "units"
 harness = false
 
 # The shipped library is built for speed: one codegen unit and thin LTO.

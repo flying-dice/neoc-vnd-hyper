@@ -56,35 +56,16 @@
 // owned (`needless_pass_by_value`).
 #![allow(clippy::needless_pass_by_value, clippy::module_inception)]
 
-use mlua_ir::ir::Ty;
-use mlua_ir::{Registry, Shape};
 use neoc_module::{mlua, mlua_ir};
 
 mod client;
-
-/// The bytes of a body as a field of a record: a Lua string, whatever its bytes (a `String` field would refuse what
-/// is not UTF-8). Declared `string`.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Body(pub Vec<u8>);
-
-impl Shape for Body {
-    fn shape(_: &mut Registry) -> Ty {
-        Ty::String
-    }
-}
-
-impl serde::Serialize for Body {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_bytes(&self.0)
-    }
-}
 
 /// An HTTP client for neoc, over `neoc-net`.
 #[mlua_ir::module("hyper")]
 mod api {
     use std::collections::BTreeMap;
 
-    use super::{Body, client, mlua, mlua_ir};
+    use super::{client, mlua, mlua_ir};
     use mlua::Lua;
     use mlua_ir::{Bytes, LuaError, Options, Shape};
     use neoc_net::{ClientOptions, NetError};
@@ -100,9 +81,16 @@ mod api {
         /// with `"\n"` so each cookie can be split back out, and bytes that are not UTF-8 become U+FFFD.
         pub headers: BTreeMap<String, String>,
         /// The body, as the bytes that came: never decompressed.
-        pub body: Body,
+        #[serde(serialize_with = "raw_bytes")]
+        pub body: Bytes,
         /// The URL the response came from: the last one of the redirect chain.
         pub url: String,
+    }
+
+    /// A body goes to the script as the raw bytes it came as (a Lua string, whatever its bytes: a `String` field
+    /// would refuse what is not UTF-8); `Bytes` declares it `string`.
+    fn raw_bytes<S: serde::Serializer>(bytes: &Bytes, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_bytes(bytes)
     }
 
     impl From<client::Full> for Response {
@@ -110,7 +98,7 @@ mod api {
             Self {
                 status: full.status,
                 headers: full.headers.into_iter().collect(),
-                body: Body(full.body),
+                body: Bytes(full.body),
                 url: full.url,
             }
         }

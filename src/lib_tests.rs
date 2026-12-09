@@ -166,3 +166,43 @@ fn timeout_ends_a_call_the_server_never_answers() {
         "the call ended by its limit"
     );
 }
+
+/// Invariant: each way the transport can fail, and each limit it can name, has its kind in the script's error: the
+/// ones a script cannot provoke (the operating system's own time limit, and a WebSocket's kinds, which an HTTP
+/// request never fails with) included.
+#[test]
+fn the_transports_failures_and_limits_have_their_own_kinds() {
+    use crate::api::{HyperError, TimeLimit};
+    use neoc_net::{NetError, TimeLimit as Net};
+
+    for (net, ours) in [
+        (Net::ConnectTimeout, TimeLimit::ConnectTimeout),
+        (Net::IdleTimeout, TimeLimit::IdleTimeout),
+        (Net::Timeout, TimeLimit::Timeout),
+        (Net::System, TimeLimit::System),
+    ] {
+        assert_eq!(TimeLimit::from(net), ours);
+    }
+    let reason = || "why".to_owned();
+    for (error, kind) in [
+        (NetError::InvalidInput { reason: reason() }, "invalid_input"),
+        (NetError::Tls { reason: reason() }, "tls"),
+        (
+            NetError::ConnectionLost { reason: reason() },
+            "connection_lost",
+        ),
+        (NetError::BadResponse { reason: reason() }, "bad_response"),
+        (NetError::Other { reason: reason() }, "other"),
+        (
+            NetError::Status {
+                code: 101,
+                body: String::new(),
+            },
+            "other",
+        ),
+        (NetError::Protocol { reason: reason() }, "other"),
+    ] {
+        let value = serde_json::to_value(HyperError::from(error)).unwrap();
+        assert_eq!(value["kind"], kind);
+    }
+}

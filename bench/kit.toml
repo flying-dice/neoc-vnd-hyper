@@ -1,7 +1,16 @@
-[module]
-name = "hyper"
-path = ".."
+# The module kit's view of hyper: benched under neoc against Lute's own HTTP client (`@lute/net`, libcurl), on a
+# loopback server both sides share (bench/server.py). Paths are relative to this file.
 
-[bench]
-max_ratio = 1.5
-warn_ratio = 1.1
+[module]
+name = "hyper"         # the require and grant name
+path = ".."            # its cargo project
+
+[bench]                 # bench.lua, 8 trials (the kit's defaults)
+max_ratio = 1.5         # fail: more than 50% slower than the reference
+warn_ratio = 1.1        # warn: more than 10% slower
+# Both sides start the loopback server from the script (bench/workloads.lua's `start`), so both are granted @lute/process.
+allow = ["@lute/process"]
+
+[[reference]]
+name = "lute-net"
+kind = "lute"          # bench.lute.luau on the pinned Lute release (LUTE); it gates every operation

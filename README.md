@@ -1,18 +1,23 @@
 # hyper for neoc
 
 An HTTP client as a native [neoc](https://github.com/flying-dice/neoc) module, required through a Luau alias and granted
-by its library name, `hyper`. It ships as a shared library (`.so`); nothing is linked into neoc. It is the client half
-of the `vnd:hyper` module of earlier neoc releases (still in [`_legacy/`](_legacy), recovered from this repository's own
-history, see [Recovered from history](#recovered-from-history)): the same three functions, options, response and typed
-errors, on the same transport, [`neoc-net`](https://github.com/flying-dice/neoc/tree/v0.3.0/crates/neoc-net), which is
-also what `@neoc/http` is built on.
+by its library name, `hyper`. It ships as a shared library (`.so`, `.dylib` on macOS); nothing is linked into neoc. It
+is the client half of the `vnd:hyper` module of earlier neoc releases, whose source is recoverable from this
+repository's history (commit `549d3f4b3a602e0e3aec52e6a95be75910746d40`, see [Recovered from history](#recovered-from-history)):
+the same three functions, options, response and typed errors, on the same transport,
+[`neoc-net`](https://github.com/flying-dice/neoc/tree/v0.3.0/crates/neoc-net), which is also what `@neoc/http` is built on.
+
+Hyper is the standalone HTTP native module exemplar for the
+[native-module template](https://github.com/flying-dice/neoc-module-template): it follows the template's layout, pins and
+CI, and keeps its own API and releases. The old `_legacy/` folder is gone from the current tree.
 
 ## Get the library
 
 Each release has one archive per machine, with a `.sha256` next to it: the library, its types and a `manifest.json`
-naming the target and the ABI. Nothing fetches it for you. Only Linux x86-64 (`x86_64-unknown-linux-gnu`, glibc 2.35 or
-later, like neoc's own binaries) is built; Windows has no build, because native modules are not supported there.
+naming the target and the ABI. Nothing fetches it for you. Windows has no build, because native modules are not
+supported there.
 
+**Released: v0.1.0, Linux x86-64 only** (`x86_64-unknown-linux-gnu`, glibc 2.35 or later, like neoc's own binaries).
 Save this script as `get-library.sh` (it is [`acceptance/get-library.sh`](acceptance/get-library.sh), which the
 repository's consumer tests run) and run it once per machine, in your project:
 
@@ -20,6 +25,9 @@ repository's consumer tests run) and run it once per machine, in your project:
 NEOC=$(command -v neoc) sh get-library.sh hyper 0.1.0 x86_64-unknown-linux-gnu \
   https://github.com/flying-dice/neoc-vnd-hyper/releases/download/v0.1.0
 ```
+
+<details>
+<summary><code>get-library.sh</code> in full</summary>
 
 ```sh
 #!/bin/sh
@@ -149,11 +157,39 @@ mkdir -p "$dest" && mv "$lib" "$dest/$n.so"
 echo "$a: checksum OK, target $t, $abi: $dest/$n.so"
 ```
 
+</details>
+
 It leaves the library at `native/hyper.so`, and only after every check has passed. The checksum file must name exactly
 the archive the script asked for (`neoc-hyper-0.1.0-x86_64-unknown-linux-gnu.tar.gz`) and its digest must be that
 archive's, before anything is opened; the manifest is parsed as JSON and its top-level `name`, `version`, `target`,
 `library` and `types` must be the expected ones (a nested or extra field cannot stand in), the archive must hold exactly
-the three members, and `neoc module check` must print exactly the manifest's `abi`.
+the three members, and `neoc module check` must print exactly the manifest's `abi`. The repository's consumer receipt,
+[`acceptance/consumer/hyper/expected.txt`](acceptance/consumer/hyper/expected.txt), is the output a clean project gets
+from real requests to the loopback fixture once the library is in place.
+
+**Future releases.** A new tag `v<version>` needs a new `version` in `Cargo.toml` (v0.1.0 stays as released). The shared
+NeoC v0.3.0 reusable Release workflow then attaches `neoc-hyper-<version>-<target>.tar.gz` and its `.sha256` for these
+four targets:
+
+| machine | `<target>` | library |
+|---|---|---|
+| Linux x86-64 | `x86_64-unknown-linux-gnu` | `.so` |
+| Linux arm64 | `aarch64-unknown-linux-gnu` | `.so` |
+| macOS x86-64 | `x86_64-apple-darwin` | `.dylib` |
+| macOS arm64 | `aarch64-apple-darwin` | `.dylib` |
+
+**Installing a future archive.** `get-library.sh` above is Linux only: it refuses any other OS, looks only for a `.so`
+and an ELF header, and it is not a macOS path. For a macOS archive (`.dylib`), follow the portable install in the
+template's [Get the library](https://github.com/flying-dice/neoc-module-template#get-the-library-for-your-readme)
+section with `<name>` = `hyper`, `<owner>/<repo>` = `flying-dice/neoc-vnd-hyper` and your machine's row; it checks the
+`.sha256`, then puts the library at `native/hyper.dylib` and the declarations at `native/types/hyper.d.luau`. The
+`./native/hyper` alias in [Use it](#use-it) finds either extension. A Linux archive of a later version can use
+`get-library.sh` with that version (it installs the library only) or the same portable install. No macOS archive exists
+yet.
+
+Running Release by hand on `main` (workflow dispatch) only validates the packaging: it builds, checks and packages the
+archives and publishes nothing; a release is published only by a tag. Until a new tag exists, v0.1.0 is the only
+release.
 
 ## Use it
 
@@ -225,11 +261,37 @@ sed 's|^declare require: ((path: "hyper") -> hyper)$|&\n\t\& ((path: "@hyper") -
 ```
 
 `scripts/accept.py` runs that command and checks that the copy holds every declaration plus the aliased `require`; it
-has not been loaded into luau-lsp here.
+has not been loaded into luau-lsp here. The declarations are not at `native/types/hyper.d.luau` after the v0.1.0
+`get-library.sh` run: that script installs only `native/hyper.so`, and discards the archive it verified. Two ways to have
+them there:
 
-### What differs from `vnd:hyper`
+- **v0.1.0:** fetch the archive again, check it against its `.sha256`, and extract only the declarations (for a later
+  Linux archive, change `v` and `t`):
 
-The client is the same code path with the same tests (see below). What a native module cannot have, it does not:
+  ```sh
+  v=0.1.0 t=x86_64-unknown-linux-gnu
+  a=neoc-hyper-$v-$t.tar.gz
+  u=https://github.com/flying-dice/neoc-vnd-hyper/releases/download/v$v
+  curl -fsSLO "$u/$a" && curl -fsSLO "$u/$a.sha256" && sha256sum -c "$a.sha256" &&
+    mkdir -p native && tar xzf "$a" -C native types/hyper.d.luau && rm "$a" "$a.sha256"
+  ```
+
+  This checks the digest only (not the manifest and ABI checks of `get-library.sh`, which the first run already did for
+  the same archive); nothing is extracted unless it prints `OK`. Or use the repository's `types/hyper.d.luau` at tag
+  `v0.1.0`, the same file the archive holds.
+- **Future standard archives:** the template's portable install (see "Installing a future archive" above) already puts
+  them at `native/types/hyper.d.luau`.
+
+For the file at `native/types/hyper.d.luau`, the template's equivalent of the `sed` above is:
+
+```sh
+awk '{ print } $0 == "declare require: ((path: \"hyper\") -> hyper)" { printf "\t& ((path: \"@hyper\") -> hyper)\n" }' \
+  native/types/hyper.d.luau > hyper.alias.d.luau
+```
+
+### Native HTTP client boundaries
+
+The client is the same code path with the same tests (see Develop). What a native module cannot have, it does not:
 
 - **A call blocks.** Native module mode has no mlua `async` or `send`, so a call cannot yield the script's coroutine.
   `get`, `post` and `request` block the calling script until the response is complete or a limit passes: the limits
@@ -243,53 +305,108 @@ The client is the same code path with the same tests (see below). What a native 
 
 ### Not ported
 
-`vnd:hyper`'s **server** (`serve(listener, handler)`, `Server`, `Request`, `Reply`, `ServerError`:
-[`_legacy/src/server.rs`](_legacy/src/server.rs), the server tests in `_legacy/src/tests.rs`) is **not ported**. It
-takes a `std:net` `TcpListener` and runs the handler on the engine's own scheduler and lifecycle (`Life`), both
-linked-crate interfaces that no longer exist and that a native module, built without `async`, cannot reach. A server
-for the native form needs a design of its own (a blocking `serve` that runs the handler in the caller, over a listener
-the module opens itself); nothing here pretends otherwise. The legacy files are kept as they were, untouched, so that
-port starts from the real code.
+`vnd:hyper`'s **server** (`serve(listener, handler)`, `Server`, `Request`, `Reply`, `ServerError`: `src/server.rs` and
+its tests in `src/tests.rs` at commit `549d3f4b3a602e0e3aec52e6a95be75910746d40`, see
+[Recovered from history](#recovered-from-history)) is **not ported**. It takes a `std:net` `TcpListener` and runs the
+handler on the engine's own scheduler and lifecycle (`Life`), both linked-crate interfaces that no longer exist and that
+a native module, built without `async`, cannot reach. A server for the native form needs a design of its own (a
+blocking `serve` that runs the handler in the caller, over a listener the module opens itself); nothing here pretends
+otherwise. That port starts from the real code in history.
 
 ## Develop
 
+Building needs Rust 1.100 or later, the minimum of the pinned `neoc-net` (the kit image has it). The official checks run
+in the NeoC v0.3.0 module kit, from the repository root; CI runs them (doctor, the spec with the bench, both coverage
+gates, the unit benches on Linux, and the spec on macOS). Release is narrower: it builds, checks and packages each
+archive and runs the spec against the library unpacked from it, and it does not run the other CI gates (the bench,
+coverage, the unit benches). Each command builds what it tests and writes reports to `bench/out/`. These are the
+commands; this README does not report their results:
+
 ```sh
-cargo test --locked --lib --no-default-features        # unit tests, Luau embedded (declarations and doc examples too)
-NEOC_REGENERATE=1 cargo test --lib --no-default-features   # rewrite types/ after an API change
-cargo fmt --check && cargo clippy --locked --all-targets --no-default-features -- -D warnings
+kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.3.0 "$@"; }
+kit doctor --strict             # the pins and the DRY rules; builds nothing
+kit lint                        # rustfmt's default style and clippy -D warnings
+kit spec --no-bench             # quick local path: build, then every feature; needs no Lute
+kit spec --coverage --no-bench  # feature coverage: 100% of src/ lines, through the features alone
+kit coverage-units              # unit coverage: 100% of src/ lines, through the unit tests alone
+kit units                       # instructions per call (the unit benches)
+```
+
+**The bench needs a Lute.** Plain `kit spec` also benches against Lute v1.0.0's own HTTP client (`@lute/net`) on a
+loopback server both sides share (`bench/kit.toml`), and fails without it: the kit image does not embed that Lute, and
+the kit never looks for one on `PATH`. It wants the pinned release binary, named by `LUTE`. On Linux x86-64, fetch the
+release asset into a new, empty folder, check both digests (the zip's and the binary's, the ones the hosted CI checks),
+and mount the binary read-only:
+
+```sh
+d=$(mktemp -d)
+curl -fsSL https://github.com/luau-lang/lute/releases/download/v1.0.0/lute-linux-x86_64.zip -o "$d/lute.zip" &&
+  echo "de7a6dab06b21df572c49257ec24a4cf1ecd54fb854de856aa377a1188255c95  $d/lute.zip" | sha256sum -c - &&
+  unzip -q -j "$d/lute.zip" lute -d "$d/bin" &&
+  echo "93a37a76e9419079c65f2f5934537520041b201c934ad386eb4087311e32bf57  $d/bin/lute" | sha256sum -c - &&
+  chmod +x "$d/bin/lute" &&
+  docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache -v "$d/bin/lute:/usr/local/bin/lute:ro"     -e LUTE=/usr/local/bin/lute ghcr.io/flying-dice/neoc-module-kit:0.3.0 spec
+```
+
+The hosted CI does the same: it pins Lute v1.0.0, fetches its linux-x86-64 release asset and checks its digest and the
+binary's before mounting it (the path above is a sample from that pinned release asset). The reference is reported NOT
+MEASURED on linux/arm64, where Lute's published binary is unoptimised and the kit refuses it. Without the kit,
+`NEOC_REGENERATE=1 cargo test --lib --no-default-features` rewrites `types/` after an API change and `cargo fmt`
+formats in the style `lint` checks. The only network any of this touches is 127.0.0.1 (the Lute download above aside).
+
+**What the bench measures.** Four requests (`bench/workloads.lua`: a 512-byte GET, a 1 MiB GET, a 64 KiB POST echoed
+back, and a redirect to the small GET), each timed through `require("hyper")` under neoc and through Lute's `@lute/net`
+(libcurl, `bench/bench.lute.luau`) under Lute, against one loopback HTTP/1.1 keep-alive server both sides start
+(`bench/server.py`, Python's standard library, so `python3` must be on `PATH`; it is in the kit image). Both sides run
+pinned to one CPU with the server on it, so what is compared is the whole call, server included. Each side does what it
+does by default: Hyper reuses an idle connection within a Lua state, so any difference in connection handling is part of
+the result. The kit gates every operation at `max_ratio = 1.5` (warn over `1.1`) of Lute's time and requires both sides
+to return the same status and body (`bench/workloads.lua`'s `verdict`). `benches/units.rs` counts instructions of the
+module's own calls: two refusals that never open a socket, and loopback GETs and a POST against a server of its own.
+
+**Historical package acceptance.** `scripts/` and `acceptance/` hold the manual rehearsal built for the v0.1.0 package
+(Linux x86-64 only); CI and Release (above) are the primary path, and these remain for rehearsing an archive by hand:
+
+```sh
 neoc=$(scripts/fetch-neoc.sh tools)                    # neoc v0.3.0, by digest
 NEOC=$neoc scripts/rehearse.sh dist                    # lint, tests, archive, acceptance, spec, clean consumer
 ```
 
-`scripts/rehearse.sh` is the whole path, Linux x86-64 only: lint and the unit tests (the legacy client tests, ported,
-and tests of the module's exact shapes: 50 in all), `scripts/package.sh` (the archive and its checksum),
+`scripts/rehearse.sh` runs lint and the unit tests, `scripts/package.sh` (the archive and its checksum),
 `scripts/accept.py` (the archive's checksum, layout, manifest, ABI, ELF target and refusals; its repeatable-bytes check
-holds only in the matched Linux packaging environment, since the gzip bytes are the local zlib's), the spec
-(`features/*.feature`, run against the library unpacked from the archive, with the loopback fixture in
-`tests/spec.rs`), and `acceptance/consume.sh`: a fresh project that has only the archive and a `neoc`, gets the library
-through `get-library.sh`, makes real requests to the owned loopback fixture (`acceptance/fixture.py`) with the grant
-given, withheld, and set in `neoc.json`, and puts a changed archive, a changed checksum, another target, another
-architecture, another OS and another ABI through the same script. The spec needs neoc v0.3.0 itself: that release's
-`neoc-module-spec` finds the library on `LUA_CPATH`, which later neoc builds no longer read.
-
-The only network these touch is 127.0.0.1.
+holds only in the matched Linux packaging environment), the spec against the library unpacked from the archive, and
+`acceptance/consume.sh`: a fresh project that has only the archive and a `neoc`, gets the library through
+`get-library.sh`, makes real requests to the owned loopback fixture (`acceptance/fixture.py`) with the grant given,
+withheld, and set in `neoc.json`, and puts a changed archive, a changed checksum, another target, another architecture,
+another OS and another ABI through the same script. It needs neoc v0.3.0 itself: that release's `neoc-module-spec`
+finds the library on `LUA_CPATH`, which later neoc builds no longer read.
 
 ## NeoC version
 
-This module builds against NeoC v0.3.0: `neoc-module`, `neoc-net` and `neoc-module-spec` in `Cargo.toml` pin
-`tag = "v0.3.0"` (locked in `Cargo.lock`), and `scripts/fetch-neoc.sh` fetches that tag's neoc binary and refuses it
-unless it is the pinned digest. The ABI is `neoc-module/1 luau/740 mlua/0.12.2`. To move to a newer NeoC, change the
-tags together, run `cargo update -p neoc-module`, and rebuild.
+This module builds against NeoC v0.3.0, pinned in four places that the kit refuses to see differ: `neoc-module`,
+`neoc-net` and `neoc-module-spec` in `Cargo.toml` (`tag = "v0.3.0"`, locked in `Cargo.lock`), `ci.yml`
+(`native-module-ci.yml@v0.3.0` with `neoc: 0.3.0`), `release.yml` (`native-module-release.yml@v0.3.0` with
+`neoc: 0.3.0`) and the kit image (`:0.3.0`). `scripts/fetch-neoc.sh` fetches that tag's neoc binary and refuses it unless
+it is the pinned digest. The ABI is `neoc-module/1 luau/740 mlua/0.12.2`. To move to a newer NeoC, change them all
+together, run `cargo update -p neoc-module`, and rebuild.
 
 ## Recovered from history
 
-This repository was reduced to a `_legacy/` folder by the commit `4f6b240` ("Move everything into _legacy"), which moved
-the crate's files unchanged (`git diff -M --stat 549d3f4 4f6b240` shows eight renames and no content change). The crate
-as the NeoC monorepo pinned it, `549d3f4b3a602e0e3aec52e6a95be75910746d40` ("Initialize the HTTP pool without borrowing
-VM app data"), is in this repository's history and is what `_legacy/` holds, byte for byte (`git show 549d3f4:src/lib.rs`
-equals `_legacy/src/lib.rs`, and so for every file). The port starts from it: `_legacy/src/client.rs` is
-[`src/client.rs`](src/client.rs) and the API types of `_legacy/src/lib.rs` are [`src/lib.rs`](src/lib.rs);
-`_legacy/src/client/tests.rs` is [`src/client_tests.rs`](src/client_tests.rs). Nothing in `_legacy/` was changed.
+The crate as the NeoC monorepo pinned it, commit
+[`549d3f4b3a602e0e3aec52e6a95be75910746d40`](https://github.com/flying-dice/neoc-vnd-hyper/tree/549d3f4b3a602e0e3aec52e6a95be75910746d40)
+("Initialize the HTTP pool without borrowing VM app data"), is in this repository's history (the `develop` branch ends
+there; the released [v0.1.0](https://github.com/flying-dice/neoc-vnd-hyper/releases/tag/v0.1.0) is the client's first
+native release and is unchanged). Commit `4f6b240` ("Move everything into `_legacy/`")
+moved its files unchanged (`git diff -M --stat 549d3f4 4f6b240` shows eight renames and no content change); the current
+tree no longer holds `_legacy/`, and every old file stays recoverable:
+
+```sh
+git show 549d3f4b3a602e0e3aec52e6a95be75910746d40:src/server.rs      # any path of that commit
+git ls-tree -r --name-only 549d3f4b3a602e0e3aec52e6a95be75910746d40  # all of them
+```
+
+The port started from it: that commit's `src/client.rs` is [`src/client.rs`](src/client.rs), the API types of its
+`src/lib.rs` are [`src/lib.rs`](src/lib.rs), and its `src/client/tests.rs` is [`src/client_tests.rs`](src/client_tests.rs).
 
 ## Licence
 

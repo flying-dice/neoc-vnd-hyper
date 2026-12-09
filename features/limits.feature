@@ -27,6 +27,22 @@ Feature: A request is bounded and says why it failed
     When I run: local r, e = hyper.get("http://127.0.0.1:{closed}/", { connect_timeout = 2 }); assert(r == nil and e.kind == "connect" and e.op == "hyper.get")
     Then the script succeeds
 
+  Scenario: A server that answers with something that is not HTTP is bad_response
+    When I run: local r, e = hyper.get("{base}/garbage", { connect_timeout = 2 }); assert(r == nil and e.kind == "bad_response" and e.op == "hyper.get")
+    Then the script succeeds
+
+  Scenario: A server that answers a TLS handshake with something that is not TLS is a tls error
+    When I run: local r, e = hyper.get("https://127.0.0.1:{garbage}/", { connect_timeout = 2 }); assert(r == nil and e.kind == "tls" and e.op == "hyper.get")
+    Then the script succeeds
+
+  Scenario: A body that ends before its length is connection_lost, never a short body
+    When I run: local r, e = hyper.get("{base}/truncated"); assert(r == nil and e.kind == "connection_lost" and e.op == "hyper.get")
+    Then the script succeeds
+
+  Scenario: connect_timeout ends a TLS handshake the server never answers, and says which limit
+    When I run: local r, e = hyper.get("https://127.0.0.1:{silent}/", { connect_timeout = 0.4 }); assert(r == nil and e.kind == "timed_out" and e.limit == "connect_timeout")
+    Then the script succeeds
+
   Scenario Outline: A URL that is not an http(s) URL with a host is invalid_url
     When I run: local r, e = hyper.get("<url>"); assert(r == nil and e.kind == "invalid_url")
     Then the script succeeds

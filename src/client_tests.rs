@@ -1793,3 +1793,49 @@ async fn a_body_is_a_string_or_a_buffer_and_goes_out_byte_for_byte() {
         "{bodies:?}"
     );
 }
+
+// ---------------------------------------------------------------------------
+// what only the system can cause
+// ---------------------------------------------------------------------------
+
+/// Invariant: a runtime that cannot start is an `other` error that says so, and the module does not try again (the
+/// refusal is kept, as the runtime would have been).
+#[test]
+fn a_runtime_that_cannot_start_is_an_error_that_is_kept() {
+    use std::sync::OnceLock;
+    static CELL: OnceLock<Result<tokio::runtime::Runtime, String>> = OnceLock::new();
+    static ASKED: AtomicUsize = AtomicUsize::new(0);
+    fn refuse() -> std::io::Result<tokio::runtime::Runtime> {
+        ASKED.fetch_add(1, Ordering::Relaxed);
+        Err(std::io::Error::other("no threads left"))
+    }
+    for _ in 0..2 {
+        let error = crate::client::started(&CELL, refuse).expect_err("an error");
+        assert_eq!(
+            error.to_string(),
+            "the HTTP runtime could not start: no threads left"
+        );
+    }
+    assert_eq!(
+        ASKED.load(Ordering::Relaxed),
+        1,
+        "asked once, answered twice"
+    );
+}
+
+/// Invariant: when the Lua state's registry holds something else where the pool lives, the call is an `other` error
+/// that says what, never a panic and never a request on another connection.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_registry_that_does_not_hold_the_pool_is_an_error() {
+    let lua = engine().await;
+    lua.set_named_registry_value("neoc.hyper.client_pool", 7)
+        .expect("registry");
+    let out = run(
+        &lua,
+        r#"local kind, e = failed(hyper.get("http://127.0.0.1:9/"))
+           assert(e:find("^hyper%.get: other: "), e)
+           return kind"#,
+    )
+    .await;
+    assert_eq!(out, "other");
+}

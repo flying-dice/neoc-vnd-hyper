@@ -26,15 +26,25 @@ pub(crate) struct Full {
 /// The module's runtime, built on the first request.
 fn runtime() -> Result<&'static Runtime, NetError> {
     static RUNTIME: OnceLock<Result<Runtime, String>> = OnceLock::new();
-    RUNTIME
-        .get_or_init(|| {
-            Builder::new_multi_thread()
-                .worker_threads(2)
-                .thread_name("neoc-hyper")
-                .enable_all()
-                .build()
-                .map_err(|error| error.to_string())
-        })
+    started(&RUNTIME, start)
+}
+
+/// The runtime two worker threads drive.
+fn start() -> std::io::Result<Runtime> {
+    Builder::new_multi_thread()
+        .worker_threads(2)
+        .thread_name("neoc-hyper")
+        .enable_all()
+        .build()
+}
+
+/// What `start` made the first time it was asked for: the runtime, or the reason it could not start (a refusal that
+/// is kept: the module does not try again).
+pub(crate) fn started(
+    cell: &'static OnceLock<Result<Runtime, String>>,
+    start: fn() -> std::io::Result<Runtime>,
+) -> Result<&'static Runtime, NetError> {
+    cell.get_or_init(|| start().map_err(|error| error.to_string()))
         .as_ref()
         .map_err(|reason| NetError::Other {
             reason: format!("the HTTP runtime could not start: {reason}"),
