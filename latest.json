@@ -7,8 +7,8 @@
         "spec (aarch64-apple-darwin)": "success", 
         "spec (x86_64-apple-darwin)": "failure"
     }, 
-    "commit": "1604698f95cb7385c4303698973e3cb237c69f51", 
-    "run_number": 6, 
+    "commit": "2a72cd961cbc90bc5af6304f1499df7d6aa03de2", 
+    "run_number": 7, 
     "platforms": {
         "arm64": {
             "coverage": {
@@ -22,12 +22,12 @@
                 }
             }, 
             "timings": {
-                "get_redirect": 672.602, 
-                "get_small": 236.98250000000002, 
-                "get_large": 885.4745, 
-                "post_echo": 295.5485
+                "get_redirect": 699.588, 
+                "get_large": 927.8405, 
+                "get_small": 250.185, 
+                "post_echo": 311.4135
             }, 
-            "fingerprint": "26755de9a4f7c821cf3bf45c490bbcee686401a910409ff8a540861bea3c0c2c"
+            "fingerprint": "a206e7a74e8dcf04312d92770be66355c7741d2286fec0468b5715c7e088cabd"
         }, 
         "amd64": {
             "coverage": {
@@ -41,16 +41,16 @@
                 }
             }, 
             "timings": {
-                "get_redirect": 352.21099999999996, 
-                "get_small": 85.25450000000001, 
-                "get_large": 491.5875, 
-                "post_echo": 112.4245
+                "get_redirect": 273.761, 
+                "get_large": 1066.05, 
+                "get_small": 64.95150000000001, 
+                "post_echo": 95.26050000000001
             }, 
-            "fingerprint": "7a38d50461672b32152624bd0469666ac8dce6ba2451da1ff93a52e7d7077652"
+            "fingerprint": "6faa94c02a8a2848b8e906bd9811afcf1f1fc95424d35b9edb7cca0a8349c529"
         }
     }, 
-    "run_id": 48281864925, 
+    "run_id": 48291566725, 
     "status": "failure", 
-    "runtime": "0.3.1", 
-    "date": "2026-12-09T10:30:43Z"
+    "runtime": "0.3.2", 
+    "date": "2026-12-09T11:27:31Z"
 }
