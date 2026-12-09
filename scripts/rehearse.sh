@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The release dress rehearsal for Linux x86-64 (RELEASING.md), end to end, without Docker or GitHub:
 #
-#   NEOC=/path/to/neoc-v0.3.2 [CONSUMER_NEOC=/path/to/another/neoc] scripts/rehearse.sh [out-dir]
+#   NEOC=/path/to/neoc-v0.3.3 [CONSUMER_NEOC=/path/to/another/neoc] scripts/rehearse.sh [out-dir]
 #
 # lint and unit tests, the archive (scripts/package.sh) into out-dir (default dist/), its acceptance checks
 # (scripts/accept.py), the spec against the library unpacked from it, and a clean consumer (acceptance/consume.sh) run

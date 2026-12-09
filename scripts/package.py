@@ -9,7 +9,7 @@ within a matched Linux packaging environment only (the same Python and zlib: the
 another zlib may compress the same tar differently); the tar's own bytes are identical anywhere. The library is
 reproducible only from the same source, locked dependencies, toolchain and source path.
 
-    package.py --library L.so --types T.d.luau --name N --version V --target TRIPLE --abi "ABI" --neoc 0.3.2 --out DIR
+    package.py --library L.so --types T.d.luau --name N --version V --target TRIPLE --abi "ABI" --neoc 0.3.3 --out DIR
 
 The ABI is not computed here: it is what `neoc module check` read from the library (scripts/package.sh passes it).
 Standard library only; no third-party modules are imported.
