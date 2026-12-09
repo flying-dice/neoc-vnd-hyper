@@ -1,5 +1,16 @@
 # hyper for neoc
 
+[![Live CI status](https://github.com/flying-dice/neoc-vnd-hyper/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/flying-dice/neoc-vnd-hyper/actions/workflows/ci.yml)
+
+<a href="https://github.com/flying-dice/neoc-vnd-hyper/actions/workflows/ci.yml">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/flying-dice/neoc-vnd-hyper/metrics/dashboard.dark.svg">
+    <img alt="Module health: independent feature and unit coverage, platform validation and module benchmark history. See CI for details." src="https://raw.githubusercontent.com/flying-dice/neoc-vnd-hyper/metrics/dashboard.light.svg" width="420">
+  </picture>
+</a>
+
+Feature coverage measures source lines exercised by the Gherkin `.feature` files; unit coverage measures source lines exercised by Rust unit tests independently. Performance tracks the module's own timings per Linux architecture. The dashboard currently shows a recorded CI snapshot; the badge above is live. Automatic publishing will be enabled with the next compatible shared workflow release.
+
 An HTTP client as a native [neoc](https://github.com/flying-dice/neoc) module, required through a Luau alias and granted
 by its library name, `hyper`. It ships as a shared library (`.so`, `.dylib` on macOS); nothing is linked into neoc. It
 is the client half of the `vnd:hyper` module of earlier neoc releases, whose source is recoverable from this
