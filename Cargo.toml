@@ -22,8 +22,8 @@ module = ["neoc-module/module"]
 [dependencies]
 # One pin for NeoC: neoc-module brings mlua and mlua-ir at NeoC's versions. neoc-net is NeoC's own HTTP client
 # (the one under `@neoc/http`), at the same tag: the request, its redirects, TLS, limits and error kinds are its.
-neoc-module = { git = "https://github.com/flying-dice/neoc", tag = "v0.3.0" }
-neoc-net = { git = "https://github.com/flying-dice/neoc", tag = "v0.3.0" }
+neoc-module = { git = "https://github.com/flying-dice/neoc", tag = "v0.3.1" }
+neoc-net = { git = "https://github.com/flying-dice/neoc", tag = "v0.3.1" }
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 bytes = "1"
@@ -33,7 +33,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "time", "net", "io-util"
 
 [dev-dependencies]
 # The shared spec (World, steps, standard features) at the same NeoC version; it also turns on neoc_module::testing.
-neoc-module-spec = { git = "https://github.com/flying-dice/neoc", tag = "v0.3.0" }
+neoc-module-spec = { git = "https://github.com/flying-dice/neoc", tag = "v0.3.1" }
 cucumber = "0.23"
 gungraun = "=0.20.1"
 serde_json = "1"

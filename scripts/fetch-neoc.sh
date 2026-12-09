@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch the released neoc this module is pinned to (v0.3.0, Linux x86-64) and refuse it unless its bytes are the ones
+# Fetch the released neoc this module is pinned to (v0.3.1, Linux x86-64) and refuse it unless its bytes are the ones
 # pinned here and the ones the release's own SHA256SUMS lists:
 #
 #   scripts/fetch-neoc.sh <folder>      # prints <folder>/neoc
@@ -7,9 +7,9 @@
 # The pin is NeoC's tag and the binary's digest, both below; changing the NeoC version means changing both and
 # Cargo.toml's two `tag`s (neoc-module, neoc-net) together.
 set -euo pipefail
-NEOC_TAG=v0.3.0
+NEOC_TAG=v0.3.1
 NEOC_ASSET=neoc-x86_64-unknown-linux-gnu
-NEOC_SHA256=04fb533a7757a06a572a639070a9e9f494f8e56f890d87ac0bedccfa3ed8b4a4
+NEOC_SHA256=61c8b8608e748e4a96e8539398ab4e80843fe7bd5ebeef19ff0ba34dba7033f0
 for tool in curl sha256sum grep mkdir chmod mv; do
   command -v "$tool" > /dev/null 2>&1 || { echo "fetch-neoc: needs '$tool' on PATH" >&2; exit 1; }
 done
