@@ -2,13 +2,13 @@
 # Build the release library and package it for this machine's target, as NeoC's native-module-release workflow does
 # for each target (build, check with the release neoc, archive, checksum), without Docker or GitHub:
 #
-#   NEOC=/path/to/neoc-v0.3.1 scripts/package.sh [out-dir]
+#   NEOC=/path/to/neoc-v0.3.2 scripts/package.sh [out-dir]
 #
-# NEOC must be the released neoc the module is pinned to (Cargo.toml's neoc-module tag, v0.3.1): `neoc module check`
+# NEOC must be the released neoc the module is pinned to (Cargo.toml's neoc-module tag, v0.3.2): `neoc module check`
 # reads the ABI from the library and refuses a library that neoc would not load. out-dir defaults to dist/. Set
 # SOURCE_DATE_EPOCH for a reproducible archive (default: the time of the last commit, as the workflow's).
 # Build on Linux x86-64 with glibc 2.35 or older (ubuntu-22.04, as the workflow's runner) for the library to run on
-# every machine that neoc v0.3.1's own binary runs on. Cargo's target directory is CARGO_TARGET_DIR when set.
+# every machine that neoc v0.3.2's own binary runs on. Cargo's target directory is CARGO_TARGET_DIR when set.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"

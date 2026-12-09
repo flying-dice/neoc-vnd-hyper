@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Acceptance checks for a hyper release archive: what a publisher verifies before anything is published.
 
-    NEOC=/path/to/neoc-v0.3.1 scripts/accept.py dist/neoc-hyper-0.1.0-x86_64-unknown-linux-gnu.tar.gz
+    NEOC=/path/to/neoc-v0.3.2 scripts/accept.py dist/neoc-hyper-0.1.0-x86_64-unknown-linux-gnu.tar.gz
 
 The archive is the package (design 009, "A native package"): the library, its types and a manifest naming the target
 and the ABI, with a `.sha256` beside it. Checked, in this order:

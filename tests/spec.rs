@@ -171,7 +171,7 @@ fn serve(mut stream: TcpStream, connection: usize) {
 #[derive(Default)]
 struct Script(Option<Output>);
 
-/// Runs `code` with `hyper` bound to the module (the v0.3.1 spec harness puts the library on `LUA_CPATH`, so it is required by its bare
+/// Runs `code` with `hyper` bound to the module (the v0.3.2 spec harness puts the library on `LUA_CPATH`, so it is required by its bare
 /// name here; the consumer tests require it through its alias) and `{base}`, `{closed}`, `{garbage}` and `{silent}`
 /// replaced: the fixture's base URL, a loopback port nothing listens on, one whose server answers a TLS hello with bytes
 /// that are not TLS, and one that accepts and says nothing.

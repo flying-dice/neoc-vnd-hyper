@@ -16,7 +16,7 @@ by its library name, `hyper`. It ships as a shared library (`.so`, `.dylib` on m
 is the client half of the `vnd:hyper` module of earlier neoc releases, whose source is recoverable from this
 repository's history (commit `549d3f4b3a602e0e3aec52e6a95be75910746d40`, see [Recovered from history](#recovered-from-history)):
 the same three functions, options, response and typed errors, on the same transport,
-[`neoc-net`](https://github.com/flying-dice/neoc/tree/v0.3.1/crates/neoc-net), which is also what `@neoc/http` is built on.
+[`neoc-net`](https://github.com/flying-dice/neoc/tree/v0.3.2/crates/neoc-net), which is also what `@neoc/http` is built on.
 
 Hyper is the standalone HTTP native module exemplar for the
 [native-module template](https://github.com/flying-dice/neoc-module-template): it follows the template's layout, pins and
@@ -179,7 +179,7 @@ the three members, and `neoc module check` must print exactly the manifest's `ab
 from real requests to the loopback fixture once the library is in place.
 
 **Future releases.** A new tag `v<version>` needs a new `version` in `Cargo.toml` (v0.1.0 stays as released). The shared
-NeoC v0.3.1 reusable Release workflow then attaches `neoc-hyper-<version>-<target>.tar.gz` and its `.sha256` for these
+NeoC v0.3.2 reusable Release workflow then attaches `neoc-hyper-<version>-<target>.tar.gz` and its `.sha256` for these
 four targets:
 
 | machine | `<target>` | library |
@@ -327,14 +327,14 @@ otherwise. That port starts from the real code in history.
 ## Develop
 
 Building needs Rust 1.100 or later, the minimum of the pinned `neoc-net` (the kit image has it). The official checks run
-in the NeoC v0.3.1 module kit, from the repository root; CI runs them (doctor, the spec with the bench, both coverage
+in the NeoC v0.3.2 module kit, from the repository root; CI runs them (doctor, the spec with the bench, both coverage
 gates, the unit benches on Linux, and the spec on macOS). Release is narrower: it builds, checks and packages each
 archive and runs the spec against the library unpacked from it, and it does not run the other CI gates (the bench,
 coverage, the unit benches). Each command builds what it tests and writes reports to `bench/out/`. These are the
 commands; this README does not report their results:
 
 ```sh
-kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.3.1 "$@"; }
+kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.3.2 "$@"; }
 kit doctor --strict             # the pins and the DRY rules; builds nothing
 kit lint                        # rustfmt's default style and clippy -D warnings
 kit spec --no-bench             # quick local path: build, then every feature; needs no Lute
@@ -356,7 +356,7 @@ curl -fsSL https://github.com/luau-lang/lute/releases/download/v1.0.0/lute-linux
   unzip -q -j "$d/lute.zip" lute -d "$d/bin" &&
   echo "93a37a76e9419079c65f2f5934537520041b201c934ad386eb4087311e32bf57  $d/bin/lute" | sha256sum -c - &&
   chmod +x "$d/bin/lute" &&
-  docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache -v "$d/bin/lute:/usr/local/bin/lute:ro"     -e LUTE=/usr/local/bin/lute ghcr.io/flying-dice/neoc-module-kit:0.3.1 spec
+  docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache -v "$d/bin/lute:/usr/local/bin/lute:ro"     -e LUTE=/usr/local/bin/lute ghcr.io/flying-dice/neoc-module-kit:0.3.2 spec
 ```
 
 The hosted CI does the same: it pins Lute v1.0.0, fetches its linux-x86-64 release asset and checks its digest and the
@@ -379,7 +379,7 @@ module's own calls: two refusals that never open a socket, and loopback GETs and
 (Linux x86-64 only); CI and Release (above) are the primary path, and these remain for rehearsing an archive by hand:
 
 ```sh
-neoc=$(scripts/fetch-neoc.sh tools)                    # neoc v0.3.1, by digest
+neoc=$(scripts/fetch-neoc.sh tools)                    # neoc v0.3.2, by digest
 NEOC=$neoc scripts/rehearse.sh dist                    # lint, tests, archive, acceptance, spec, clean consumer
 ```
 
@@ -389,15 +389,15 @@ holds only in the matched Linux packaging environment), the spec against the lib
 `acceptance/consume.sh`: a fresh project that has only the archive and a `neoc`, gets the library through
 `get-library.sh`, makes real requests to the owned loopback fixture (`acceptance/fixture.py`) with the grant given,
 withheld, and set in `neoc.json`, and puts a changed archive, a changed checksum, another target, another architecture,
-another OS and another ABI through the same script. It needs neoc v0.3.1 itself: that release's `neoc-module-spec`
+another OS and another ABI through the same script. It needs neoc v0.3.2 itself: that release's `neoc-module-spec`
 finds the library on `LUA_CPATH`, which later neoc builds no longer read.
 
 ## NeoC version
 
-This module builds against NeoC v0.3.1, pinned in four places that the kit refuses to see differ: `neoc-module`,
-`neoc-net` and `neoc-module-spec` in `Cargo.toml` (`tag = "v0.3.1"`, locked in `Cargo.lock`), `ci.yml`
-(`native-module-ci.yml@v0.3.1` with `neoc: 0.3.1`), `release.yml` (`native-module-release.yml@v0.3.1` with
-`neoc: 0.3.1`) and the kit image (`:0.3.1`). `scripts/fetch-neoc.sh` fetches that tag's neoc binary and refuses it unless
+This module builds against NeoC v0.3.2, pinned in four places that the kit refuses to see differ: `neoc-module`,
+`neoc-net` and `neoc-module-spec` in `Cargo.toml` (`tag = "v0.3.2"`, locked in `Cargo.lock`), `ci.yml`
+(`native-module-ci.yml@v0.3.2` with `neoc: 0.3.2`), `release.yml` (`native-module-release.yml@v0.3.2` with
+`neoc: 0.3.2`) and the kit image (`:0.3.2`). `scripts/fetch-neoc.sh` fetches that tag's neoc binary and refuses it unless
 it is the pinned digest. The ABI is `neoc-module/1 luau/740 mlua/0.12.2`. To move to a newer NeoC, change them all
 together, run `cargo update -p neoc-module`, and rebuild.
 
